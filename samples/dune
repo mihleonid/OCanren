@@ -7,8 +7,8 @@
    (:standard -rectypes))))
 
 (executables
- (names tree sorting WGC add natadd)
- (modules tree sorting WGC add natadd)
+ (names tree sorting WGC add)
+ (modules tree sorting WGC add)
  (flags
   (:standard
    ;-dsource

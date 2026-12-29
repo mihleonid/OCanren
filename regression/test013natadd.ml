@@ -3,22 +3,22 @@
 
 open Printf
 open OCanren        (* core relational machinery: goal, conde, Fresh, run, ... *)
-open OCanren.Std    (* Bool, List, Nat, ...                          *)
-open Tester         (* run_r, q, qh, qr, qrh, REPR                  *)
+open OCanren.Std    (* Bool, List, Nat, Pair, ...                          *)
+open Tester         (* run_r, q, qh, qr, qrh, REPR                         *)
 
 (* ------------------------------------------------------------------ *)
 (* Local shorthands                                                   *)
 (* ------------------------------------------------------------------ *)
 
-(* [?$n] injects a ground nat [n] into the relational domain          *)
-let ( ?$ ) = Nat.nat
-(* [nats [1;2;3]] builds an injected list of nats (from Std)          *)
-let nats   = OCanren.Std.nat_list
+(* [?$n] injects a ground nat [n] into the relational domain *)
+let ( ?$ ) = nat
+(* [nats [1;2;3]] builds an injected list of nats *)
+let nats   = nat_list
 
-(* Reifiers + printers for the tester                                 *)
+(* Reifiers + printers for the tester *)
 let run_nat      n = run_r Nat.prj_exn            (GT.show Nat.ground)  n
 let run_nat_pair n = run_r (Pair.prj_exn Nat.prj_exn)
-                       (GT.show Pair.ground @@ GT.show Nat.ground) n
+                       (GT.(show pair (show Nat.ground) (show Nat.ground))) n
 let run_nat_list n = run_r (List.prj_exn Nat.prj_exn)
                        (GT.show List.ground @@ GT.show Nat.ground) n
 
@@ -26,26 +26,26 @@ let run_nat_list n = run_r (List.prj_exn Nat.prj_exn)
 (* Derived relations built on top of Nat.addo                         *)
 (* ------------------------------------------------------------------ *)
 
-(* Relational sum of a list of nats:  foldr addo over the list        *)
+(* Relational sum of a list of nats: foldr addo over the list *)
 let sumo lst acc = List.foldro Nat.addo (?$0) lst acc
 
-(* Relational difference: [subo x y z] holds when [z + y == x]        *)
-(* (i.e. z = x - y, defined entirely through addition!)               *)
+(* Relational difference: [subo x y z] holds when [z + y == x]
+   (i.e. z = x - y, defined entirely through addition!) *)
 let subo x y z = Nat.addo z y x
 
-(* Relational Fibonacci via repeated additions                        *)
-(* [fibo n a b f] — with the invariant [a = fib(i), b = fib(i+1)],    *)
-(* walks [n] steps using [addo] and unifies [f] with the result       *)
+(* Relational Fibonacci via repeated additions:
+   [fibo n a b f] — with the invariant [a = fib(i), b = fib(i+1)] —
+   walks [n] steps using [addo] and unifies [f] with the result *)
 let rec fibo n a b f =
   conde [
-    (* base: n == 0, a is the answer                                  *)
+    (* base: n == 0, a is the answer *)
     (n === Nat.zero) &&& (f === a);
-    (* step: fib (S n') with (b, a+b)                                 *)
-    Fresh.four (fun n' a' b' f' ->
+    (* step: fib (S n') with (b, a+b) *)
+    Fresh.four (fun n' a' b' _ ->
       (n === Nat.succ n') &&&
       (a' === b) &&&
       (Nat.addo a b b') &&&
-      (fibo n' a' b' f')
+      (fibo n' a' b' f)
     )
   ]
 
@@ -64,7 +64,7 @@ let () =
   run_nat_pair 5 qr qrh (REPR (fun q r -> Nat.addo q r ?$2                 ));
 
   print_endline "== Associativity witness: (1+2)+4 == 1+(2+4), first answer ==";
-  run_nat 1 q qh (REPR (fun q     -> fresh (a b) (
+  run_nat 1 q qh (REPR (fun q     -> Fresh.two (fun a b ->
                             Nat.addo ?$1 ?$2 a &&&
                             Nat.addo a   ?$4 q &&&
                             Nat.addo ?$2 ?$4 b &&&
@@ -74,7 +74,7 @@ let () =
   run_nat 1 q qh (REPR (fun q     -> sumo (nats [1;2;3;4]) q               ));
 
   print_endline "== Which list of 3 nats sums to 2? (first 3 answers) ==";
-  run_nat_list 3 q qh (REPR (fun q     -> fresh (a b c) (
+  run_nat_list 3 q qh (REPR (fun q -> Fresh.three (fun a b c ->
                             q === a % (b % (c % nil)) &&&
                             sumo q ?$2 )));
 
@@ -87,5 +87,5 @@ let () =
   print_endline "== Fibonacci: fib(5) ==";
   run_nat 1 q qh (REPR (fun q     -> fibo ?$5 ?$0 ?$1 q                    ));
 
-  print_endline "== Triangular numbers: sum of [1..4] ==";
+  print_endline "== Triangular number: sum of [1..4] ==";
   run_nat 1 q qh (REPR (fun q     -> sumo (nats [1;2;3;4]) q               ))
