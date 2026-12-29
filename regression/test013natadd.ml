@@ -17,8 +17,9 @@ let nats   = nat_list
 
 (* Reifiers + printers for the tester *)
 let run_nat      n = run_r Nat.prj_exn            (GT.show Nat.ground)  n
-let run_nat_pair n = run_r (Pair.prj_exn Nat.prj_exn)
-                       (GT.(show pair (show Nat.ground) (show Nat.ground))) n
+(* For queries with two fresh variables (qr/qrh) each answer is reified
+   separately, so a plain per-component Nat reifier + qrh handler suffice *)
+let run_nat_pair n = run_r Nat.prj_exn (GT.show Nat.ground) n
 let run_nat_list n = run_r (List.prj_exn Nat.prj_exn)
                        (GT.show List.ground @@ GT.show Nat.ground) n
 
